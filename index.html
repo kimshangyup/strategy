@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>ZEP 10x 매출 전략 대시보드 — 2026 → 2028</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0a0e1a; --panel:#121829; --panel2:#1a2138; --bd:#2a3252; --tx:#e6ebf5;
+  --tx2:#9aa5bf; --acc:#4f8cff; --acc2:#10b981; --warn:#f59e0b; --bad:#ef4444;
+  --gold:#fbbf24; --purple:#a78bfa; --pink:#f472b6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo",sans-serif;
+  background:var(--bg);color:var(--tx);line-height:1.55;padding:24px}
+h1{font-size:32px;font-weight:800;letter-spacing:-0.5px;margin-bottom:6px;
+  background:linear-gradient(90deg,#4f8cff,#10b981,#fbbf24);-webkit-background-clip:text;
+  -webkit-text-fill-color:transparent}
+h2{font-size:22px;font-weight:700;margin:32px 0 14px;border-left:3px solid var(--acc);padding-left:10px}
+h3{font-size:16px;font-weight:600;margin:14px 0 8px;color:var(--tx)}
+h4{font-size:14px;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.sub{color:var(--tx2);margin-bottom:24px}
+.grid{display:grid;gap:16px}
+.g-2{grid-template-columns:1fr 1fr}
+.g-3{grid-template-columns:1fr 1fr 1fr}
+.g-4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:18px}
+.card.dark{background:var(--panel2)}
+.kpi{font-size:28px;font-weight:800;color:var(--acc)}
+.kpi-lbl{font-size:12px;color:var(--tx2);margin-bottom:4px;letter-spacing:1px;text-transform:uppercase}
+.tag{display:inline-block;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;letter-spacing:0.3px;margin-right:4px}
+.tag.t-must{background:#ef4444;color:#fff}.tag.t-should{background:#f59e0b;color:#0a0e1a}
+.tag.t-could{background:#4f8cff;color:#fff}.tag.t-wont{background:#6b7280;color:#fff}
+.tag.t-quick{background:#10b981;color:#fff}.tag.t-bet{background:#a78bfa;color:#fff}
+.tag.t-fill{background:#64748b;color:#fff}.tag.t-avoid{background:#7f1d1d;color:#fff}
+.tag.t-pen{background:#4f8cff;color:#fff}.tag.t-prod{background:#10b981;color:#fff}
+.tag.t-mkt{background:#fbbf24;color:#0a0e1a}.tag.t-div{background:#f472b6;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--bd);vertical-align:top}
+th{color:var(--tx2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;cursor:pointer;user-select:none}
+th:hover{color:var(--acc)}
+tr:hover{background:rgba(79,140,255,0.05)}
+.bar{display:inline-block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc),var(--acc2));vertical-align:middle}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.chart-box{position:relative;height:340px}
+.chart-box.tall{height:420px}
+.legend{font-size:12px;color:var(--tx2);margin-top:6px}
+.slider-row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px}
+.slider-row label{flex:0 0 200px;color:var(--tx2)}
+.slider-row input[type=range]{flex:1}
+.slider-row .val{flex:0 0 90px;text-align:right;color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
+.callout{background:linear-gradient(135deg,rgba(79,140,255,0.12),rgba(16,185,129,0.08));
+  border:1px solid rgba(79,140,255,0.3);border-radius:10px;padding:14px;font-size:14px;margin:10px 0}
+.callout.warn{background:linear-gradient(135deg,rgba(245,158,11,0.12),rgba(239,68,68,0.08));border-color:rgba(245,158,11,0.4)}
+.callout.crit{background:linear-gradient(135deg,rgba(239,68,68,0.12),rgba(239,68,68,0.05));border-color:rgba(239,68,68,0.4)}
+.flag{font-size:11px;padding:2px 6px;border-radius:4px;background:var(--bd);color:var(--tx2);margin-left:4px}
+.matrix-2x2{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--bd);border:1px solid var(--bd);border-radius:10px;overflow:hidden;min-height:280px}
+.matrix-2x2 > div{background:var(--panel2);padding:14px;font-size:12px}
+.matrix-2x2 .lbl{color:var(--gold);font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:1px;margin-bottom:8px}
+.matrix-2x2 .it{padding:3px 0;border-left:2px solid var(--acc);padding-left:8px;margin:4px 0}
+.matrix-2x2 .it.q{border-left-color:var(--acc2)}
+.matrix-2x2 .it.s{border-left-color:var(--purple)}
+.matrix-2x2 .it.b{border-left-color:var(--gold)}
+.matrix-2x2 .it.d{border-left-color:var(--bad)}
+.eq{font-family:'SF Mono',monospace;background:var(--panel2);padding:12px;border-radius:8px;font-size:13px;color:var(--acc2);overflow-x:auto}
+.roadmap-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd);font-size:13px}
+.roadmap-row:last-child{border-bottom:none}
+.roadmap-row .name{flex:0 0 220px}
+.roadmap-bar-track{flex:1;height:18px;background:var(--bd);border-radius:9px;position:relative}
+.roadmap-bar{position:absolute;top:0;height:18px;border-radius:9px;background:linear-gradient(90deg,var(--acc),var(--acc2));display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:700}
+.q-axis{display:flex;border-bottom:1px solid var(--bd);padding-bottom:4px;font-size:11px;color:var(--tx2);text-transform:uppercase;letter-spacing:1px}
+.q-axis > div{flex:1;text-align:center}
+.swot{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.swot > div{padding:12px;border-radius:8px;font-size:12px}
+.swot .s{background:rgba(16,185,129,0.1);border-left:3px solid var(--acc2)}
+.swot .w{background:rgba(245,158,11,0.1);border-left:3px solid var(--warn)}
+.swot .o{background:rgba(79,140,255,0.1);border-left:3px solid var(--acc)}
+.swot .t{background:rgba(239,68,68,0.1);border-left:3px solid var(--bad)}
+.swot h4{margin-bottom:8px;color:var(--tx)}
+.swot ul{list-style:none;padding-left:0}
+.swot li{padding:3px 0;padding-left:12px;position:relative}
+.swot li::before{content:"▸";position:absolute;left:0;color:var(--tx2)}
+.action-bar{position:sticky;top:0;background:rgba(10,14,26,0.95);backdrop-filter:blur(10px);padding:12px;margin:-24px -24px 24px;border-bottom:1px solid var(--bd);z-index:100;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.action-bar button{background:var(--panel2);color:var(--tx);border:1px solid var(--bd);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+.action-bar button:hover{background:var(--acc);border-color:var(--acc)}
+.action-bar button.active{background:var(--acc);border-color:var(--acc)}
+.scenarios{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.scen{padding:12px;border-radius:8px;background:var(--panel2);border:1px solid var(--bd);cursor:pointer;transition:all 0.2s}
+.scen:hover{border-color:var(--acc)}
+.scen.active{border-color:var(--gold);background:rgba(251,191,36,0.05)}
+.scen-name{font-size:12px;color:var(--tx2);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.scen-val{font-size:22px;font-weight:800;color:var(--gold)}
+.scen-x{font-size:11px;color:var(--tx2)}
+.framework-tag{display:inline-block;padding:2px 6px;border-radius:4px;background:var(--bd);color:var(--tx2);font-size:10px;margin-right:4px;text-transform:uppercase;letter-spacing:0.5px}
+.scroll-x{overflow-x:auto}
+@media (max-width:900px){.g-2,.g-3,.g-4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="action-bar">
+  <strong style="color:var(--gold)">⚡ 가설 시나리오:</strong>
+  <button data-scen="base">Base (Status Quo + IR)</button>
+  <button data-scen="aggressive" class="active">Aggressive (10x Target)</button>
+  <button data-scen="moonshot">Moonshot (15x)</button>
+  <span style="flex:1"></span>
+  <span style="color:var(--tx2);font-size:12px">© ZEP Strategy Team | 2026.05.21</span>
+</div>
+
+<h1>ZEP 10x 매출 전략 분석 대시보드</h1>
+<p class="sub">FY2025 매출 33.4억 → FY2028 334억 달성 시나리오 | 9개 컨설팅 프레임워크 통합 분석 | 내부 경영진 의사결정용</p>
+
+<!-- ===== Executive Summary ===== -->
+<h2>0. Executive Summary — 한장 결론</h2>
+<div class="grid g-4">
+  <div class="card"><div class="kpi-lbl">FY2025 실적</div><div class="kpi">33.4억</div><div style="font-size:11px;color:var(--tx2)">+26% YoY · 영업이익 1.4억(BEP)</div></div>
+  <div class="card"><div class="kpi-lbl">2년 후 (FY2028) 목표</div><div class="kpi" style="color:var(--gold)">334억</div><div style="font-size:11px;color:var(--tx2)">10x · CAGR 216%</div></div>
+  <div class="card"><div class="kpi-lbl">IR Base Case Gap</div><div class="kpi" style="color:var(--bad)">+261억</div><div style="font-size:11px;color:var(--tx2)">73.3억 → 334억 (4.6x 격차)</div></div>
+  <div class="card"><div class="kpi-lbl">자체 TAM 점유 필요</div><div class="kpi" style="color:var(--purple)">67%</div><div style="font-size:11px;color:var(--tx2)">자체 추정 cap 500억의 2/3</div></div>
+</div>
+<div class="callout crit">
+<strong>⚠ 컨설턴트의 1번 결론:</strong> 2년 내 10x는 <u>기존 사업 organic 확장만으론 불가능</u>합니다 (현 cap 500억 자체로도 1.5x 한계).
+달성하려면 <strong>(1) 즉시 가격/페이월 조이기로 KR Monetization을 2.5x</strong>,
+<strong>(2) B2G 17개 시도교육청 횡전개로 50억+</strong>,
+<strong>(3) 광고/커머스/학원 등 신사업 BM 3개 동시 런칭</strong>해야 합니다.
+하나라도 빠지면 ~150억 (5x)에서 멈춥니다.
+</div>
+<div class="callout">
+<strong>🎯 컨설턴트의 2번 결론 — 우선순위 Top 5 (ICE/RICE/Effort-Impact 교차검증 통과):</strong>
+<ol style="margin-left:20px;margin-top:6px">
+<li><strong>A1. Freemium 조이기 (월 5개 생성, 베이직 50명, 자료실 프리뷰)</strong> — RICE 270, 매출 +40~60억, Q2~Q3 즉시</li>
+<li><strong>D3. B2G 교육청 17개 횡전개 (CRM 9억+ → 50억)</strong> — 이미 진행 중, 인력만 보강하면 됨</li>
+<li><strong>A2. Paywall 메시지 최적화 + 환불보장 + Social Proof</strong> — RICE 315, 매출 +10억, 2주</li>
+<li><strong>B1. SEA QR 결제 (TH/MY/ID, Toss 토스페이먼츠)</strong> — 결제완료율 14.5% → 60%+ 검증 데이터 있음</li>
+<li><strong>D2. 학원 크로스셀 (시대인재 모델 14.6억 시뮬레이션 완료)</strong> — 학원 시장 진입 게이트</li>
+</ol>
+</div>
+<div class="callout warn">
+<strong>🚫 컨설턴트의 3번 결론 — 2년 내 매출 기여 어려운 것 (Won't):</strong>
+<ul style="margin-left:20px;margin-top:6px">
+<li><strong>B7. 미국 컴플라이언스 (ESSA L3)</strong> — 1.5년+ 리드타임, 시딩만</li>
+<li><strong>E2. 에듀테크 몰 단독 사업화</strong> — 자본·재고·SCM 부담, MVP만</li>
+<li><strong>C6. 컨슈머 학습 앱</strong> — B2C 직접 진출은 ARPU 너무 낮음, 보류</li>
+<li><strong>E4. 코르티스 단독 파트너십</strong> — 매출 기여 불확실</li>
+</ul>
+</div>
+
+<!-- ===== Growth Equation ===== -->
+<h2>1. Growth Equation — 매출 방정식 분해</h2>
+<div class="grid g-2">
+  <div class="card">
+    <h3>North Star Revenue Equation</h3>
+    <div class="eq">
+매출 = Σ_country (DAU × PU_rate × ARPU × 12개월)<br>
+　　　+ Σ_B2B (계약수 × 객단가)<br>
+　　　+ 광고매출 + 커머스매출 + 신사업매출
+    </div>
+    <h4 style="margin-top:14px">현재 (FY2025) 분해 추정</h4>
+    <table>
+      <tr><td>한국 Quiz B2C (월 6천 × 12)</td><td class="num">7.2억</td><td>21.6%</td></tr>
+      <tr><td>한국 B2G (교육청 5개)</td><td class="num">6.4억</td><td>19.2%</td></tr>
+      <tr><td>코어(KDT, 메타버스 행사)</td><td class="num">15.0억</td><td>44.9%</td></tr>
+      <tr><td>일본 (히메지 등)</td><td class="num">1.0억</td><td>3.0%</td></tr>
+      <tr><td>SEA (TH+MY+ID 합산)</td><td class="num">~2.0억</td><td>6.0%</td></tr>
+      <tr><td>광고/신사업</td><td class="num">~1.8억</td><td>5.4%</td></tr>
+      <tr><th>합계</th><th class="num">33.4억</th><th>100%</th></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>FY2028 목표 334억 시나리오</h3>
+    <div class="chart-box"><canvas id="waterfall"></canvas></div>
+    <div class="legend">Waterfall: FY2025 base → 각 전략군 기여 → FY2028 target</div>
+  </div>
+</div>
+
+<!-- ===== AARRR ===== -->
+<div class="card" style="margin-top:16px">
+  <h3>AARRR 퍼널 — 현재 vs 2년 후 목표</h3>
+  <div class="chart-box"><canvas id="aarrr"></canvas></div>
+  <div class="callout">
+    <strong>핵심 갭:</strong> Acquisition·Activation은 이미 글로벌 검증 (MAU 3M, Zero CAC).
+    <u>병목은 Revenue 단계의 PU rate (현 추정 ~2-3% → 5%+ 목표)와 글로벌 결제 인프라</u>.
+    그래서 모든 우선순위가 "이미 들어온 트래픽을 돈으로" 쪽으로 쏠려야 합니다.
+  </div>
+</div>
+
+<!-- ===== ICE Matrix ===== -->
+<h2>2. ICE Framework — Impact × Confidence × Ease</h2>
+<div class="grid g-2">
+  <div class="card">
+    <h3>ICE Score Distribution (28개 전략)</h3>
+    <div class="chart-box"><canvas id="iceScatter"></canvas></div>
+    <div class="legend">X: Effort(역 Ease) · Y: Impact · 버블 크기: Confidence · 색: 카테고리</div>
+  </div>
+  <div class="card">
+    <h3>ICE Top 10 랭킹</h3>
+    <table id="iceTable">
+      <thead><tr><th>#</th><th>전략</th><th>I</th><th>C</th><th>E</th><th>ICE</th></tr></thead>
+      <tbody id="iceTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== RICE ===== -->
+<h2>3. RICE Framework — Reach × Impact × Confidence ÷ Effort</h2>
+<div class="card">
+  <h3>RICE Top 15 (가중치 조정 가능)</h3>
+  <div class="grid g-2" style="margin-bottom:14px">
+    <div>
+      <div class="slider-row"><label>Reach 가중치</label><input type="range" id="wReach" min="0.5" max="2" step="0.1" value="1"><span class="val" id="vReach">1.0</span></div>
+      <div class="slider-row"><label>Impact 가중치</label><input type="range" id="wImpact" min="0.5" max="2" step="0.1" value="1"><span class="val" id="vImpact">1.0</span></div>
+    </div>
+    <div>
+      <div class="slider-row"><label>Confidence 가중치</label><input type="range" id="wConfidence" min="0.5" max="2" step="0.1" value="1"><span class="val" id="vConfidence">1.0</span></div>
+      <div class="slider-row"><label>Effort 페널티</label><input type="range" id="wEffort" min="0.5" max="2" step="0.1" value="1"><span class="val" id="vEffort">1.0</span></div>
+    </div>
+  </div>
+  <div class="scroll-x">
+  <table id="riceTable">
+    <thead><tr><th>#</th><th>전략</th><th>분류</th><th>R</th><th>I</th><th>C</th><th>Eff</th><th>RICE</th><th>매출↑(억, 2년)</th><th>MoSCoW</th></tr></thead>
+    <tbody id="riceTableBody"></tbody>
+  </table>
+  </div>
+</div>
+
+<!-- ===== Effort-Impact 2x2 ===== -->
+<h2>4. Effort × Impact 2×2 — 실행 우선순위</h2>
+<div class="card">
+  <div class="chart-box tall"><canvas id="ei2x2"></canvas></div>
+  <div class="legend">우상단(High Impact, Low Effort) = Quick Wins · 우하단 = Big Bets · 좌상단 = Fill-ins · 좌하단 = Avoid</div>
+</div>
+
+<!-- ===== Ansoff ===== -->
+<h2>5. Ansoff Matrix — 시장 × 제품 다각화</h2>
+<div class="card">
+  <div class="matrix-2x2">
+    <div>
+      <div class="lbl">시장 침투 (현 시장 × 현 제품)</div>
+      <div style="font-size:11px;color:var(--tx2);margin-bottom:8px">리스크 ★☆☆ · 가장 빠른 매출</div>
+      <div class="it">A1. Freemium 조이기 (월 5개 제한)</div>
+      <div class="it">A2. Paywall 메시지/Social Proof</div>
+      <div class="it">A3. 베이직 연 단위 50% 할인</div>
+      <div class="it">A4. 무료유저 페인 차등화</div>
+      <div class="it">C4. PaidMap 검색 상단 노출</div>
+      <div class="it">D3. 교육청 17개 횡전개</div>
+      <div class="it">D4. 리드마그넷 SEO</div>
+    </div>
+    <div>
+      <div class="lbl">제품 개발 (현 시장 × 신 제품)</div>
+      <div style="font-size:11px;color:var(--tx2);margin-bottom:8px">리스크 ★★☆ · ZEP 강점 활용</div>
+      <div class="it q">A5. AI 채점 (Premium 게이팅)</div>
+      <div class="it q">C1. Kahoot 모드 강화</div>
+      <div class="it q">C2. 보드/설문/플래시카드</div>
+      <div class="it q">C3. 임베드 + 크리에이터 VA</div>
+      <div class="it q">C5. 통합 상단 헤더 (Cross-sell)</div>
+      <div class="it q">C7. ZEP School 임베드/QR/자료</div>
+      <div class="it q">D1. LMS 연동 (Google/Moodle/Canvas)</div>
+    </div>
+    <div>
+      <div class="lbl">시장 개발 (신 시장 × 현 제품)</div>
+      <div style="font-size:11px;color:var(--tx2);margin-bottom:8px">리스크 ★★★ · 글로벌 확장</div>
+      <div class="it s">B1. SEA QR 결제 (TH/MY/ID)</div>
+      <div class="it s">B2. SEA 가격 PPP 최적화</div>
+      <div class="it s">B3. 베트남 진출</div>
+      <div class="it s">B4. 태국 TF (월 천 이상)</div>
+      <div class="it s">B5. 홍콩 TF (구매력)</div>
+      <div class="it s">B6. 일본 리셀러 확대</div>
+      <div class="it s">B7. 미국 ESSA L3 (장기)</div>
+      <div class="it s">B8. Clever 연동</div>
+      <div class="it s">D2. 학원 크로스셀 (시대인재)</div>
+    </div>
+    <div>
+      <div class="lbl">다각화 (신 시장 × 신 제품)</div>
+      <div style="font-size:11px;color:var(--tx2);margin-bottom:8px">리스크 ★★★★ · 가장 도전적</div>
+      <div class="it d">B9. 글로벌 동영상 광고 BM</div>
+      <div class="it d">C6. 컨슈머 학습 앱</div>
+      <div class="it d">E1. 광고 BM (3M MAU 활용)</div>
+      <div class="it d">E2. 에듀테크 몰 (커머스)</div>
+      <div class="it d">E3. KDT/학원 운영 확장</div>
+      <div class="it d">E4. 코르티스 파트너십</div>
+    </div>
+  </div>
+  <div class="callout">
+    <strong>Ansoff 함의:</strong> 10x는 4분면을 모두 활성화해야만 닫힙니다. 단, 자원 배분은
+    <strong>① 시장침투 50% (즉시 매출), ② 시장개발 25% (글로벌), ③ 제품개발 20%, ④ 다각화 5%</strong>.
+    다각화는 ROIC 검증 전엔 작게 베팅.
+  </div>
+</div>
+
+<!-- ===== BCG ===== -->
+<h2>6. BCG Growth-Share Matrix — 사업 포트폴리오</h2>
+<div class="card">
+  <div class="chart-box"><canvas id="bcg"></canvas></div>
+  <div class="grid g-2" style="margin-top:14px">
+    <div class="card dark">
+      <h4>★ Star (투자 가속)</h4>
+      <ul style="list-style:none;font-size:13px">
+        <li>• <strong>한국 ZEP Quiz B2C</strong> — 시장 1위, 30%+ 성장</li>
+        <li>• <strong>B2G 교육청</strong> — 5/17개 진행, 횡전개 단계</li>
+      </ul>
+      <h4 style="margin-top:10px">❓ Question Mark (선택과 집중)</h4>
+      <ul style="list-style:none;font-size:13px">
+        <li>• <strong>SEA (TH/MY/ID)</strong> — DAU 67K지만 PU rate 미미</li>
+        <li>• <strong>일본 직판</strong> — 히메지 단건 검증, 확대 필요</li>
+        <li>• <strong>광고 BM</strong> — 3M MAU 대비 0원 매출</li>
+        <li>• <strong>학원 시장</strong> — 시대인재 모델 검증 단계</li>
+      </ul>
+    </div>
+    <div class="card dark">
+      <h4>🐄 Cash Cow (유지·운영효율)</h4>
+      <ul style="list-style:none;font-size:13px">
+        <li>• <strong>ZEP 코어 (KDT/메타버스 행사)</strong> — 15억 안정 매출</li>
+        <li>• <strong>네이버제트 협력 매출</strong></li>
+      </ul>
+      <h4 style="margin-top:10px">🐕 Dog (Divest 또는 Maintenance)</h4>
+      <ul style="list-style:none;font-size:13px">
+        <li>• <strong>메타버스 컨슈머 (피벗 완료)</strong></li>
+        <li>• <strong>일회성 이벤트성 매출</strong></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MoSCoW ===== -->
+<h2>7. MoSCoW Method — Must/Should/Could/Won't</h2>
+<div class="card">
+<div class="matrix-2x2" style="grid-template-columns:1fr 1fr;min-height:auto">
+  <div>
+    <div class="lbl" style="color:var(--bad)">🔴 MUST HAVE (없으면 10x 실패)</div>
+    <div class="it"><strong>A1.</strong> Freemium 조이기 (생성 횟수/규모 제한)</div>
+    <div class="it"><strong>A2.</strong> Paywall 최적화 (CTA/메시지/사회적 증거)</div>
+    <div class="it"><strong>B1.</strong> SEA QR 결제 (TH/MY/ID Toss)</div>
+    <div class="it"><strong>D3.</strong> B2G 교육청 17개 횡전개</div>
+    <div class="it"><strong>D2.</strong> 학원 시장 진입 (시대인재 모델)</div>
+    <div class="it"><strong>E1.</strong> 광고 BM 최소 MVP (3M MAU 수익화)</div>
+  </div>
+  <div>
+    <div class="lbl" style="color:var(--warn)">🟡 SHOULD HAVE (10x의 보강)</div>
+    <div class="it"><strong>A4.</strong> 무료유저 페인 차등화</div>
+    <div class="it"><strong>A5.</strong> AI 채점 Premium 게이팅</div>
+    <div class="it"><strong>B4.</strong> 태국 TF (현지 PG)</div>
+    <div class="it"><strong>B6.</strong> 일본 리셀러 확대</div>
+    <div class="it"><strong>C3.</strong> 임베드 + 크리에이터 VA</div>
+    <div class="it"><strong>D1.</strong> LMS 연동 (Google/Moodle/Canvas)</div>
+    <div class="it"><strong>C2.</strong> 보드/설문/플래시카드</div>
+  </div>
+  <div>
+    <div class="lbl" style="color:var(--acc)">🔵 COULD HAVE (여유 있으면)</div>
+    <div class="it"><strong>A3.</strong> 베이직 연단위 50% 할인</div>
+    <div class="it"><strong>B2.</strong> SEA 가격 PPP 최적화</div>
+    <div class="it"><strong>B5.</strong> 홍콩 TF</div>
+    <div class="it"><strong>B8.</strong> Clever 연동 (US 학교)</div>
+    <div class="it"><strong>C1.</strong> Kahoot 모드 강화</div>
+    <div class="it"><strong>C4.</strong> PaidMap 검색 상단</div>
+    <div class="it"><strong>C5.</strong> 통합 상단 헤더</div>
+    <div class="it"><strong>C7.</strong> ZEP School 임베드/QR</div>
+  </div>
+  <div>
+    <div class="lbl" style="color:var(--tx2)">⚫ WON'T HAVE (이번 2년 보류)</div>
+    <div class="it"><strong>B3.</strong> 베트남 (먼저 TH 성공 후)</div>
+    <div class="it"><strong>B7.</strong> 미국 ESSA L3 (1.5년+ 리드)</div>
+    <div class="it"><strong>B9.</strong> 글로벌 동영상 광고 (B1 후)</div>
+    <div class="it"><strong>C6.</strong> 컨슈머 학습 앱 (B2C ARPU 낮음)</div>
+    <div class="it"><strong>E2.</strong> 에듀테크 몰 (자본/SCM 부담)</div>
+    <div class="it"><strong>E3.</strong> KDT 본업 확장 (집중도 분산)</div>
+    <div class="it"><strong>E4.</strong> 코르티스 단독</div>
+  </div>
+</div>
+</div>
+
+<!-- ===== Porter 5 Forces ===== -->
+<h2>8. Porter's 5 Forces — 산업 매력도 진단</h2>
+<div class="grid g-2">
+  <div class="card">
+    <h3>5 Forces Radar</h3>
+    <div class="chart-box"><canvas id="porter"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>요인별 진단 + 대응 전략</h3>
+    <table>
+      <tr><th>Force</th><th>점수</th><th>진단/대응</th></tr>
+      <tr><td>경쟁 강도</td><td><span class="tag t-must">매우 높음</span></td>
+        <td>Kahoot 1.7B$ + Quizizz/Wayground. <strong>대응:</strong> AI 자동생성 + 한국형 K-12 차별화</td></tr>
+      <tr><td>신규 진입자</td><td><span class="tag t-should">중</span></td>
+        <td>AI 진입장벽 ↓. <strong>대응:</strong> GraphRAG·특허·데이터 락인</td></tr>
+      <tr><td>대체재 위협</td><td><span class="tag t-must">매우 높음</span></td>
+        <td>ChatGPT·NotebookLM이 직접 대체 가능. <strong>대응:</strong> "교사 워크플로 통합" Job 점유</td></tr>
+      <tr><td>구매자 협상력</td><td><span class="tag t-could">중-낮음</span></td>
+        <td>교사 개별 결제 약함 / 교육청 강함. <strong>대응:</strong> Hybrid GTM</td></tr>
+      <tr><td>공급자 협상력</td><td><span class="tag t-quick">낮음</span></td>
+        <td>AI API 다변화·로컬 모델. <strong>대응:</strong> 모델 추상화·BYOK</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ===== JTBD ===== -->
+<h2>9. Jobs-To-Be-Done — 고객별 진짜 Job</h2>
+<div class="grid g-3">
+  <div class="card">
+    <h4 style="color:var(--gold)">교사 (Primary Customer)</h4>
+    <p style="font-size:13px;color:var(--tx);margin:8px 0">"<u>준비 시간 30분 줄이고 학생 집중도 2배로</u> 만들고 싶다"</p>
+    <div style="font-size:12px;color:var(--tx2)">매핑 전략: A5(AI 채점), C2(플래시카드), C3(임베드/공유), D1(LMS), C1(Kahoot)</div>
+  </div>
+  <div class="card">
+    <h4 style="color:var(--acc)">학생</h4>
+    <p style="font-size:13px;color:var(--tx);margin:8px 0">"<u>공부가 게임처럼 재미있고 친구와 경쟁</u>하고 싶다"</p>
+    <div style="font-size:12px;color:var(--tx2)">매핑 전략: 메타버스 코어 유지, C1, 아바타/포인트 시스템(크리에이티브 파트 OKR)</div>
+  </div>
+  <div class="card">
+    <h4 style="color:var(--purple)">교장/교육청 (Buyer)</h4>
+    <p style="font-size:13px;color:var(--tx);margin:8px 0">"<u>예산 정당화 + 학교 평판 + 데이터 보고서</u>가 필요하다"</p>
+    <div style="font-size:12px;color:var(--tx2)">매핑 전략: D3(B2G), B8(Clever), C7(ZEP School), B7(컴플라이언스)</div>
+  </div>
+  <div class="card">
+    <h4 style="color:var(--pink)">학원 원장</h4>
+    <p style="font-size:13px;color:var(--tx);margin:8px 0">"<u>레벨테스트 자동화로 신규생 등록 → 크로스셀</u> 시키고 싶다"</p>
+    <div style="font-size:12px;color:var(--tx2)">매핑 전략: D2(시대인재 모델 14.6억 시뮬레이션)</div>
+  </div>
+  <div class="card">
+    <h4 style="color:var(--acc2)">광고주/기업</h4>
+    <p style="font-size:13px;color:var(--tx);margin:8px 0">"<u>K-12 정확 타겟팅 + 브랜드 안전성</u> 광고 채널이 필요하다"</p>
+    <div style="font-size:12px;color:var(--tx2)">매핑 전략: E1(광고 BM), 크리에이티브팀 B2B 맵 템플릿 OKR</div>
+  </div>
+  <div class="card">
+    <h4 style="color:var(--warn)">크리에이터 (교사/UGC)</h4>
+    <p style="font-size:13px;color:var(--tx);margin:8px 0">"<u>내가 만든 자료가 노출되고 수익화</u> 되었으면 좋겠다"</p>
+    <div style="font-size:12px;color:var(--tx2)">매핑 전략: C3(임베드/크리에이터 VA), C4(PaidMap 상단), 자료실 SEO</div>
+  </div>
+</div>
+
+<!-- ===== Kano ===== -->
+<h2>10. Kano Model — 기능 분류</h2>
+<div class="card">
+<table>
+  <tr><th>유형</th><th>설명</th><th>해당 기능/전략</th></tr>
+  <tr><td><span class="tag t-must">Must-be</span></td><td>없으면 불만, 있어도 만족도↑ 안 함</td><td>LMS 연동(D1), 결제 안정성(B1), SSO, 데이터 보안(B7)</td></tr>
+  <tr><td><span class="tag t-should">Performance</span></td><td>많을수록 만족도↑</td><td>AI 채점 정확도(A5), 생성 속도, 다국어, 가격(B2), 콘텐츠 양(D4)</td></tr>
+  <tr><td><span class="tag t-quick">Excitement (Delighter)</span></td><td>없어도 OK, 있으면 감동</td><td>GraphRAG 지식맵, 메타버스 몰입형, 아바타/포인트, 크리에이터 VA(C3)</td></tr>
+  <tr><td><span class="tag t-wont">Indifferent</span></td><td>있어도 영향 없음</td><td>일부 신기능 (충분히 검증 안 됨)</td></tr>
+</table>
+<div class="callout">
+<strong>Kano 함의:</strong> 경쟁사가 Performance에서 추격 중 (Kahoot AI, Quizizz AI).
+ZEP은 <u>Delighter (메타버스+게임+AI 융합)</u>를 지키면서 Must-be (결제·LMS·컴플라이언스) 갭을 빨리 메꿔야 함.
+Delighter 영역만 차별화 포인트입니다.
+</div>
+</div>
+
+<!-- ===== Roadmap ===== -->
+<h2>11. 2년 실행 로드맵 — Now / Next / Later</h2>
+<div class="card">
+<div class="q-axis">
+  <div>2026 Q2</div><div>Q3</div><div>Q4</div>
+  <div>2027 Q1</div><div>Q2</div><div>Q3</div><div>Q4</div>
+  <div>2028 Q1</div><div>Q2</div><div>Q3</div><div>Q4</div>
+</div>
+<div id="roadmap"></div>
+</div>
+
+<!-- ===== Scenario Simulator ===== -->
+<h2>12. 매출 시나리오 시뮬레이터</h2>
+<div class="card">
+  <div class="scenarios">
+    <div class="scen" data-scen="base">
+      <div class="scen-name">Base — IR Projection</div>
+      <div class="scen-val">73억</div>
+      <div class="scen-x">FY2028 · 2.2x · 기존 사업 organic</div>
+    </div>
+    <div class="scen active" data-scen="aggressive">
+      <div class="scen-name">Aggressive — 10x Target</div>
+      <div class="scen-val">334억</div>
+      <div class="scen-x">FY2028 · 10x · Must Have 6개 + Should Have 5개</div>
+    </div>
+    <div class="scen" data-scen="moonshot">
+      <div class="scen-name">Moonshot — 15x</div>
+      <div class="scen-val">500억</div>
+      <div class="scen-x">FY2028 · 15x · 모든 신사업 성공 + US 진입</div>
+    </div>
+  </div>
+  <div class="chart-box tall" style="margin-top:14px"><canvas id="simChart"></canvas></div>
+  <div class="legend">시나리오별 분기 매출 시뮬레이션 (FY2025 33.4억 base)</div>
+</div>
+
+<!-- ===== SWOT ===== -->
+<h2>13. SWOT — 2년 후 10x 도전의 자기진단</h2>
+<div class="card">
+<div class="swot">
+  <div class="s">
+    <h4>💪 Strengths</h4>
+    <ul>
+      <li>K-12 시장 1위 + MAU 3M 검증된 트래픽</li>
+      <li>Zero CAC 30+국 글로벌 자연확산</li>
+      <li>92% 매출총이익률 + 부채비율 6.8%</li>
+      <li>GraphRAG·특허 2건·수상 6건</li>
+      <li>Google for Education 공식 파트너</li>
+      <li>BEP 달성 + 고정비 레버리지</li>
+    </ul>
+  </div>
+  <div class="w">
+    <h4>⚠ Weaknesses</h4>
+    <ul>
+      <li>매출 91% KRW → 외화 매출 미미</li>
+      <li>SEA 결제완료율 14.5% (KR 68.6% 대비)</li>
+      <li>PU rate 추정 2-3% (Kahoot/Quizizz 대비 ↓)</li>
+      <li>QA/디자인 리드 퇴사 등 핵심 인력 리스크</li>
+      <li>5명 신규 채용 진행 중 (실행 캐파 부족)</li>
+      <li>판관비 47% 인건비 (스케일 페널티)</li>
+    </ul>
+  </div>
+  <div class="o">
+    <h4>🚀 Opportunities</h4>
+    <ul>
+      <li>CRM Hot 파이프라인 9억+ (B2G)</li>
+      <li>17개 시도교육청 중 5개만 진행 (12개 신규)</li>
+      <li>학원 시장 (시대인재 14.6억 시뮬)</li>
+      <li>SEA QR 결제 도입 시 4x 결제율 가능</li>
+      <li>3M MAU 광고 BM 미수익화 ($CPM ~$1)</li>
+      <li>AI EdTech 투자 테마 — Series C 가능</li>
+    </ul>
+  </div>
+  <div class="t">
+    <h4>⚡ Threats</h4>
+    <ul>
+      <li>ChatGPT/NotebookLM 직접 대체 위협</li>
+      <li>Kahoot ($1.7B), Quizizz $250M+ 자본전</li>
+      <li>한국 K-12 시장 cap 100억 한계</li>
+      <li>미국 ESSA L3 컴플라이언스 1.5년+</li>
+      <li>SEA PPP 한계 (객단가 $5-15)</li>
+      <li>QA 자동화 미흡 → 글로벌 확장 품질 리스크</li>
+    </ul>
+  </div>
+</div>
+</div>
+
+<!-- ===== Risk ===== -->
+<h2>14. 리스크 매트릭스 + Mitigation</h2>
+<div class="card">
+<table>
+  <tr><th>#</th><th>리스크</th><th>발생 확률</th><th>영향</th><th>Mitigation</th></tr>
+  <tr><td>R1</td><td>Freemium 조이기로 무료 사용자 이탈 → MAU 감소</td><td>중</td><td>매우 큼</td><td>A/B 테스트 단계적 적용, 점진적 조이기 (베이직 50명 → 30명)</td></tr>
+  <tr><td>R2</td><td>교육청 예산 삭감 / 정권 교체</td><td>중</td><td>매우 큼</td><td>17개 시도 분산, 학원·기업 B2B 포트폴리오 다각화</td></tr>
+  <tr><td>R3</td><td>Kahoot/Quizizz의 한국·SEA 직접 진출</td><td>중-높음</td><td>큼</td><td>로컬라이제이션·관계 락인·교사 커뮤니티 강화</td></tr>
+  <tr><td>R4</td><td>QA·디자인 리드 퇴사 → 출시 지연</td><td>높음</td><td>중</td><td>QA 자동화 (퀴즈팀 OKR), 외부 컨트랙터 활용</td></tr>
+  <tr><td>R5</td><td>AI 비용 폭증 (모델 가격 인상)</td><td>중</td><td>중</td><td>로컬 모델 비중↑, 캐싱·BYOK, 토큰 절감</td></tr>
+  <tr><td>R6</td><td>SEA QR PG 통합 지연 (Toss 1개월+)</td><td>중</td><td>중</td><td>병행으로 2C2P/Xendit 검토, 단계별 출시</td></tr>
+  <tr><td>R7</td><td>광고 BM 출시로 교사 신뢰 훼손</td><td>중</td><td>큼</td><td>네이티브·교육 컨텐츠 한정, 학생 비노출, 학교 옵트아웃</td></tr>
+  <tr><td>R8</td><td>10x 미달성 → 시리즈 C 밸류 하향</td><td>높음</td><td>매우 큼</td><td>5x 시나리오를 Base로 보고, 10x는 Stretch로 커뮤니케이션</td></tr>
+</table>
+</div>
+
+<!-- ===== Final Recommendation ===== -->
+<h2>15. 최종 권고 — 컨설팅펌 출신 CEO 입장</h2>
+<div class="card">
+<h3 style="color:var(--gold)">📋 Strategic Bet — 7개 핵심 베팅</h3>
+<ol style="margin-left:20px;font-size:14px">
+<li style="margin:8px 0"><strong>"Freemium Squeeze 프로젝트"</strong> — Q2 즉시 착수. 월 5개 생성 / 베이직 50명 / 자료실 프리뷰 막기 / 페이월 환불보장. 단일 프로젝트로 +40~60억 가능 (월 매출 6천 → 2.5억).</li>
+<li style="margin:8px 0"><strong>"17 도시 프로젝트"</strong> — 12개 시도교육청 순차 영업. 사업개발 파트장 신규 채용 + AI Outreach. CRM 9억 Hot → 50억으로 확장.</li>
+<li style="margin:8px 0"><strong>"SEA Monetization 2.0"</strong> — Toss QR + PPP 가격 + 도입문의 폼 개선. 결제완료율 14.5% → 60%+. PU rate 글로벌 → 30억+.</li>
+<li style="margin:8px 0"><strong>"학원 사업부 신설"</strong> — 시대인재 PoC → 14.6억 → 30억으로 확장. 입시 시장 cap 별도 ~100억.</li>
+<li style="margin:8px 0"><strong>"광고 BM MVP"</strong> — 3M MAU 기반 네이티브 광고. 학교 옵트아웃 + 학생 비노출 가드레일. 보수적 CPM $0.5로 +10~20억.</li>
+<li style="margin:8px 0"><strong>"임베드/크리에이터 VA"</strong> — 백링크 SEO + UGC 바이럴. 마케팅비 0원 + 자료실 트래픽 N배 + Discoverability.</li>
+<li style="margin:8px 0"><strong>"일본 직판 + 리셀러 더블"</strong> — 히메지 단건 → 권철호상 채널 + 리셀러 20%+ 비중. +15억.</li>
+</ol>
+<h3 style="color:var(--acc);margin-top:20px">⏰ 90일 First Move (Q3 2026)</h3>
+<ul style="margin-left:20px;font-size:14px">
+<li>① Freemium 조이기 A/B 테스트 시작 (D-7)</li>
+<li>② 사업개발 파트장 채용 (D-30)</li>
+<li>③ Toss QR 도입 SEA 3국 동시 (D-45)</li>
+<li>④ Paywall 환불보장 + 사회적 증거 카피 적용 (D-14)</li>
+<li>⑤ 시대인재 PoC 계약 (D-60)</li>
+<li>⑥ 광고 BM MVP 한국 한정 (D-90)</li>
+</ul>
+<h3 style="color:var(--bad);margin-top:20px">🛑 의도적으로 안 할 것 (NOT TO-DO)</h3>
+<ul style="margin-left:20px;font-size:14px">
+<li>미국 ESSA L3 풀패키지 컴플라이언스 — 2년 내 매출 기여 불가, 시딩만</li>
+<li>에듀테크 몰 자체 운영 — SCM/재고 부담. Affiliate부터</li>
+<li>컨슈머 학습 앱 단독 출시 — B2C ARPU 너무 낮음</li>
+<li>3개 이상 신사업 동시 풀스케일 — 30명 조직에 분산</li>
+<li>홍콩 단독 TF 풀스케일 — 리셀러 채널 활용으로 충분</li>
+</ul>
+<div class="callout" style="margin-top:20px">
+<strong>📐 컨설턴트 마지막 말:</strong> "10x in 2년"은 <u>수학적으로 가능</u>합니다 (cap 67%).
+하지만 <u>조직 캐파상은 5~7x가 현실적</u>입니다. 따라서 <strong>대외 커뮤니케이션은 7x (235억) Base / 10x (334억) Stretch</strong>로 하고,
+경영진 내부 목표는 10x를 그대로 두되 분기별 OKR로 단계 검증 권장.
+가장 큰 적은 <u>"전부 다 하려다가 아무것도 못하는 것"</u> — 위 7개 베팅에 80%+ 리소스 집중.
+</div>
+</div>
+
+<script>
+const STRATEGIES = [
+  {id:"A1",name:"Freemium 조이기 (월5개/베이직50명/자료실프리뷰)",cat:"Pricing",ansoff:"penetration",I:9,C:9,E:7,R:10,Eff:3,rev2y:50,moscow:"must"},
+  {id:"A2",name:"Paywall 메시지 최적화 + 환불보장 + Social Proof",cat:"Pricing",ansoff:"penetration",I:7,C:9,E:9,R:10,Eff:2,rev2y:10,moscow:"must"},
+  {id:"A3",name:"베이직 연 단위 50% 할인 (Annual Lock-in)",cat:"Pricing",ansoff:"penetration",I:6,C:8,E:8,R:8,Eff:2,rev2y:5,moscow:"could"},
+  {id:"A4",name:"무료유저 페인 차등화 (성공할수록 페인↑)",cat:"Pricing",ansoff:"penetration",I:8,C:7,E:6,R:9,Eff:4,rev2y:20,moscow:"should"},
+  {id:"A5",name:"AI 채점 Premium 게이팅",cat:"Product",ansoff:"product",I:7,C:7,E:7,R:8,Eff:4,rev2y:10,moscow:"should"},
+  {id:"B1",name:"SEA QR 결제 도입 (TH/MY/ID Toss)",cat:"Global",ansoff:"market",I:8,C:10,E:7,R:6,Eff:3,rev2y:10,moscow:"must"},
+  {id:"B2",name:"SEA 가격 PPP 최적화",cat:"Global",ansoff:"market",I:6,C:8,E:9,R:6,Eff:2,rev2y:5,moscow:"could"},
+  {id:"B3",name:"베트남 신규 진출",cat:"Global",ansoff:"market",I:6,C:6,E:5,R:5,Eff:6,rev2y:3,moscow:"wont"},
+  {id:"B4",name:"태국 TF 풀스케일 (월1천+)",cat:"Global",ansoff:"market",I:7,C:8,E:7,R:6,Eff:5,rev2y:8,moscow:"should"},
+  {id:"B5",name:"홍콩 TF (구매력+교장 결정권)",cat:"Global",ansoff:"market",I:7,C:6,E:6,R:4,Eff:5,rev2y:5,moscow:"could"},
+  {id:"B6",name:"일본 리셀러 + 직판 더블",cat:"Global",ansoff:"market",I:7,C:8,E:7,R:5,Eff:4,rev2y:15,moscow:"should"},
+  {id:"B7",name:"미국 ESSA L3 / COPPA / FERPA",cat:"Global",ansoff:"market",I:9,C:4,E:2,R:8,Eff:9,rev2y:5,moscow:"wont"},
+  {id:"B8",name:"Clever 연동 (US SSO)",cat:"Global",ansoff:"market",I:9,C:5,E:4,R:8,Eff:7,rev2y:10,moscow:"could"},
+  {id:"B9",name:"글로벌 동영상 광고 BM",cat:"NewBM",ansoff:"diversification",I:7,C:6,E:6,R:7,Eff:5,rev2y:8,moscow:"wont"},
+  {id:"C1",name:"Kahoot 모드 강화 (Live Show)",cat:"Product",ansoff:"product",I:6,C:7,E:7,R:8,Eff:4,rev2y:5,moscow:"could"},
+  {id:"C2",name:"보드/설문/플래시카드 출시",cat:"Product",ansoff:"product",I:7,C:8,E:6,R:8,Eff:5,rev2y:7,moscow:"should"},
+  {id:"C3",name:"임베드 + 크리에이터 VA (SEO 백링크)",cat:"Product",ansoff:"product",I:8,C:7,E:6,R:9,Eff:5,rev2y:15,moscow:"should"},
+  {id:"C4",name:"PaidMap 검색/추천 상단 강제 노출",cat:"Product",ansoff:"penetration",I:6,C:8,E:9,R:9,Eff:2,rev2y:5,moscow:"could"},
+  {id:"C5",name:"통합 상단 헤더 (자습실/몰/퀴즈/보드)",cat:"Product",ansoff:"product",I:5,C:8,E:8,R:9,Eff:2,rev2y:3,moscow:"could"},
+  {id:"C6",name:"컨슈머 학습 앱 (B2C 확장)",cat:"NewBM",ansoff:"diversification",I:6,C:4,E:3,R:7,Eff:9,rev2y:8,moscow:"wont"},
+  {id:"C7",name:"ZEP School: 임베드/QR/자료 업로드",cat:"Product",ansoff:"product",I:7,C:7,E:6,R:7,Eff:5,rev2y:10,moscow:"could"},
+  {id:"D1",name:"LMS 연동 (Google Classroom/Moodle/Canvas)",cat:"GTM",ansoff:"product",I:7,C:7,E:5,R:8,Eff:6,rev2y:10,moscow:"should"},
+  {id:"D2",name:"학원 크로스셀 (시대인재 14.6억 모델)",cat:"GTM",ansoff:"market",I:9,C:6,E:4,R:6,Eff:7,rev2y:30,moscow:"must"},
+  {id:"D3",name:"교육청 B2G 17개 횡전개",cat:"GTM",ansoff:"penetration",I:10,C:8,E:5,R:10,Eff:6,rev2y:50,moscow:"must"},
+  {id:"D4",name:"리드마그넷 마케팅 (자료실 SEO)",cat:"GTM",ansoff:"penetration",I:6,C:7,E:7,R:9,Eff:4,rev2y:5,moscow:"could"},
+  {id:"E1",name:"광고 BM MVP (3M MAU 네이티브)",cat:"NewBM",ansoff:"diversification",I:7,C:6,E:6,R:10,Eff:5,rev2y:15,moscow:"must"},
+  {id:"E2",name:"에듀테크 몰 (커머스)",cat:"NewBM",ansoff:"diversification",I:9,C:4,E:2,R:7,Eff:9,rev2y:10,moscow:"wont"},
+  {id:"E3",name:"KDT/학원 운영 확장",cat:"NewBM",ansoff:"diversification",I:5,C:7,E:6,R:4,Eff:5,rev2y:5,moscow:"wont"}
+];
+
+const CAT_COLOR = {Pricing:"#ef4444",Global:"#4f8cff",Product:"#10b981",GTM:"#fbbf24",NewBM:"#a78bfa"};
+const MOSCOW_TAG = {
+  must:'<span class="tag t-must">Must</span>',
+  should:'<span class="tag t-should">Should</span>',
+  could:'<span class="tag t-could">Could</span>',
+  wont:'<span class="tag t-wont">Won\'t</span>'
+};
+
+function ice(s){return ((s.I+s.C+s.E)/3).toFixed(1)}
+function rice(s,w={R:1,I:1,C:1,Eff:1}){
+  return ((s.R*w.R)*(s.I*w.I)*(s.C*w.C)/(s.Eff*w.Eff)).toFixed(0);
+}
+
+function renderICETable(){
+  const sorted=[...STRATEGIES].sort((a,b)=>ice(b)-ice(a)).slice(0,10);
+  document.getElementById('iceTableBody').innerHTML=sorted.map((s,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${s.id}</strong> ${s.name}</td>
+      <td class="num">${s.I}</td><td class="num">${s.C}</td><td class="num">${s.E}</td>
+      <td class="num" style="color:var(--gold)">${ice(s)}</td>
+    </tr>`).join('');
+}
+
+function renderRICETable(){
+  const w={
+    R:parseFloat(document.getElementById('wReach').value),
+    I:parseFloat(document.getElementById('wImpact').value),
+    C:parseFloat(document.getElementById('wConfidence').value),
+    Eff:parseFloat(document.getElementById('wEffort').value)
+  };
+  document.getElementById('vReach').textContent=w.R.toFixed(1);
+  document.getElementById('vImpact').textContent=w.I.toFixed(1);
+  document.getElementById('vConfidence').textContent=w.C.toFixed(1);
+  document.getElementById('vEffort').textContent=w.Eff.toFixed(1);
+  const sorted=[...STRATEGIES].sort((a,b)=>rice(b,w)-rice(a,w)).slice(0,15);
+  const max=Math.max(...sorted.map(s=>parseFloat(rice(s,w))));
+  document.getElementById('riceTableBody').innerHTML=sorted.map((s,i)=>{
+    const score=parseFloat(rice(s,w));
+    const pct=(score/max*100).toFixed(0);
+    return `
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${s.id}</strong> ${s.name}</td>
+      <td><span class="tag" style="background:${CAT_COLOR[s.cat]};color:#fff">${s.cat}</span></td>
+      <td class="num">${s.R}</td><td class="num">${s.I}</td><td class="num">${s.C}</td><td class="num">${s.Eff}</td>
+      <td class="num" style="color:var(--gold)">${score}
+        <div class="bar" style="width:${pct}%;max-width:80px"></div>
+      </td>
+      <td class="num">${s.rev2y}</td>
+      <td>${MOSCOW_TAG[s.moscow]}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderICEScatter(){
+  const ctx=document.getElementById('iceScatter').getContext('2d');
+  const cats=[...new Set(STRATEGIES.map(s=>s.cat))];
+  const datasets=cats.map(c=>({
+    label:c,
+    data:STRATEGIES.filter(s=>s.cat===c).map(s=>({
+      x:11-s.E,y:s.I,r:s.C*1.6,id:s.id,name:s.name
+    })),
+    backgroundColor:CAT_COLOR[c]+"99",
+    borderColor:CAT_COLOR[c]
+  }));
+  new Chart(ctx,{type:'bubble',data:{datasets},options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{labels:{color:'#e6ebf5'}},
+      tooltip:{callbacks:{label:c=>`${c.raw.id}. ${c.raw.name}`}}
+    },
+    scales:{
+      x:{title:{display:true,text:'Effort (← Easy | Hard →)',color:'#9aa5bf'},min:0,max:10,ticks:{color:'#9aa5bf'},grid:{color:'#2a3252'}},
+      y:{title:{display:true,text:'Impact',color:'#9aa5bf'},min:0,max:10,ticks:{color:'#9aa5bf'},grid:{color:'#2a3252'}}
+    }
+  }});
+}
+
+function renderEI2x2(){
+  const ctx=document.getElementById('ei2x2').getContext('2d');
+  new Chart(ctx,{type:'scatter',data:{
+    datasets:[{
+      data:STRATEGIES.map(s=>({x:s.Eff,y:s.I,id:s.id,name:s.name,cat:s.cat,r:s.R})),
+      backgroundColor:STRATEGIES.map(s=>CAT_COLOR[s.cat]+"cc"),
+      pointRadius:STRATEGIES.map(s=>6+s.R/2),
+      borderColor:'#fff',borderWidth:1
+    }]
+  },options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.id}. ${c.raw.name}`}}},
+    scales:{
+      x:{title:{display:true,text:'Effort (작을수록 좋음)',color:'#9aa5bf'},min:0,max:10,ticks:{color:'#9aa5bf'},grid:{color:'#2a3252'}},
+      y:{title:{display:true,text:'Impact',color:'#9aa5bf'},min:0,max:10,ticks:{color:'#9aa5bf'},grid:{color:'#2a3252'}}
+    }
+  },
+  plugins:[{
+    id:'quadLines',
+    beforeDraw:(chart)=>{
+      const{ctx,chartArea,scales}=chart;
+      const xMid=scales.x.getPixelForValue(5.5);
+      const yMid=scales.y.getPixelForValue(6);
+      ctx.save();
+      ctx.strokeStyle='#4f8cff44';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+      ctx.beginPath();ctx.moveTo(xMid,chartArea.top);ctx.lineTo(xMid,chartArea.bottom);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(chartArea.left,yMid);ctx.lineTo(chartArea.right,yMid);ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle='#10b98188';ctx.font='bold 14px sans-serif';
+      ctx.fillText('⚡ QUICK WINS',chartArea.left+10,yMid-10);
+      ctx.fillStyle='#a78bfa88';
+      ctx.fillText('🎯 BIG BETS',xMid+10,yMid-10);
+      ctx.fillStyle='#64748b88';
+      ctx.fillText('🪶 FILL-INS',chartArea.left+10,chartArea.bottom-10);
+      ctx.fillStyle='#ef444488';
+      ctx.fillText('🛑 AVOID',xMid+10,chartArea.bottom-10);
+      ctx.fillStyle='#e6ebf5';ctx.font='10px sans-serif';
+      STRATEGIES.forEach(s=>{
+        const px=scales.x.getPixelForValue(s.Eff);
+        const py=scales.y.getPixelForValue(s.I);
+        ctx.fillText(s.id,px+8,py+3);
+      });
+      ctx.restore();
+    }
+  }]});
+}
+
+function renderWaterfall(){
+  const ctx=document.getElementById('waterfall').getContext('2d');
+  const items=[
+    {label:'FY25 Base',val:33.4,color:'#64748b'},
+    {label:'A1+A2 Freemium',val:50,color:'#ef4444'},
+    {label:'D3 B2G 교육청',val:50,color:'#fbbf24'},
+    {label:'D2 학원 (시대인재)',val:30,color:'#fbbf24'},
+    {label:'C3 임베드/SEO',val:15,color:'#10b981'},
+    {label:'B6 일본',val:15,color:'#4f8cff'},
+    {label:'B1+B4 SEA',val:18,color:'#4f8cff'},
+    {label:'D1 LMS+B8 Clever',val:20,color:'#10b981'},
+    {label:'E1 광고 BM',val:20,color:'#a78bfa'},
+    {label:'C7 School확장',val:10,color:'#10b981'},
+    {label:'C2 신기능',val:7,color:'#10b981'},
+    {label:'기타 신사업',val:15,color:'#a78bfa'},
+    {label:'한국 코어 성장',val:50.6,color:'#64748b'},
+    {label:'FY28 Target 334억',val:334,color:'#fbbf24'}
+  ];
+  new Chart(ctx,{type:'bar',data:{
+    labels:items.map(i=>i.label),
+    datasets:[{data:items.map(i=>i.val),backgroundColor:items.map(i=>i.color)}]
+  },options:{
+    responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`+${c.parsed.x}억`}}},
+    scales:{x:{ticks:{color:'#9aa5bf'},grid:{color:'#2a3252'},title:{display:true,text:'매출 (억원)',color:'#9aa5bf'}},
+            y:{ticks:{color:'#e6ebf5'},grid:{color:'#2a3252'}}}
+  }});
+}
+
+function renderAARRR(){
+  const ctx=document.getElementById('aarrr').getContext('2d');
+  new Chart(ctx,{type:'bar',data:{
+    labels:['Acquisition (월 신규)','Activation (가입+첫퀴즈)','Retention (D+30)','Revenue (유료)','Referral (교사→교사)'],
+    datasets:[
+      {label:'현재 (FY2025)',data:[3000000,1800000,1080000,30000,540000],backgroundColor:'#4f8cff99'},
+      {label:'목표 (FY2028)',data:[8000000,5600000,4200000,210000,2400000],backgroundColor:'#fbbf2499'}
+    ]
+  },options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#e6ebf5'}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${(c.parsed.y/1000).toFixed(0)}K`}}},
+    scales:{x:{ticks:{color:'#9aa5bf'},grid:{color:'#2a3252'}},
+            y:{type:'logarithmic',ticks:{color:'#9aa5bf',callback:v=>v>=1000?(v/1000)+'K':v},grid:{color:'#2a3252'}}}
+  }});
+}
+
+function renderBCG(){
+  const ctx=document.getElementById('bcg').getContext('2d');
+  const data=[
+    {x:25,y:8,r:25,name:'KR Quiz B2C',q:'Star'},
+    {x:18,y:7,r:22,name:'B2G 교육청',q:'Star'},
+    {x:5,y:9,r:35,name:'KDT/코어',q:'Cash Cow'},
+    {x:120,y:2,r:15,name:'SEA',q:'?'},
+    {x:80,y:3,r:8,name:'일본',q:'?'},
+    {x:200,y:1,r:5,name:'미국',q:'?'},
+    {x:60,y:1,r:6,name:'광고 BM',q:'?'},
+    {x:40,y:2,r:8,name:'학원',q:'?'},
+    {x:2,y:1,r:8,name:'메타버스 컨슈머',q:'Dog'}
+  ];
+  new Chart(ctx,{type:'bubble',data:{datasets:[{
+    data:data.map(d=>({x:d.x,y:d.y,r:d.r,name:d.name})),
+    backgroundColor:data.map(d=>({Star:'#fbbf24cc','Cash Cow':'#10b981cc','?':'#a78bfacc',Dog:'#64748bcc'})[d.q]),
+    borderColor:'#fff',borderWidth:1
+  }]},options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.name} (성장률 ${c.raw.x}%)`}}},
+    scales:{
+      x:{title:{display:true,text:'시장 성장률 (%)',color:'#9aa5bf'},ticks:{color:'#9aa5bf'},grid:{color:'#2a3252'}},
+      y:{title:{display:true,text:'상대 시장 점유율 (1-10)',color:'#9aa5bf'},ticks:{color:'#9aa5bf'},grid:{color:'#2a3252'},min:0,max:10}
+    }
+  },plugins:[{
+    id:'bcgLabels',
+    afterDraw:(chart)=>{
+      const{ctx,scales}=chart;
+      ctx.fillStyle='#e6ebf5';ctx.font='11px sans-serif';
+      data.forEach(d=>{
+        const px=scales.x.getPixelForValue(d.x);
+        const py=scales.y.getPixelForValue(d.y);
+        ctx.fillText(d.name,px+d.r+4,py+3);
+      });
+    }
+  }]});
+}
+
+function renderPorter(){
+  const ctx=document.getElementById('porter').getContext('2d');
+  new Chart(ctx,{type:'radar',data:{
+    labels:['경쟁 강도','신규 진입자','대체재 위협','구매자 협상력','공급자 협상력'],
+    datasets:[{
+      label:'위협 수준 (1-10)',
+      data:[9,6,9,5,3],
+      backgroundColor:'rgba(239,68,68,0.2)',
+      borderColor:'#ef4444',pointBackgroundColor:'#ef4444'
+    }]
+  },options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#e6ebf5'}}},
+    scales:{r:{min:0,max:10,ticks:{color:'#9aa5bf',backdropColor:'transparent'},grid:{color:'#2a3252'},pointLabels:{color:'#e6ebf5'},angleLines:{color:'#2a3252'}}}
+  }});
+}
+
+function renderRoadmap(){
+  const items=[
+    {name:"A1 Freemium 조이기",start:0,end:3,color:'#ef4444',phase:'Q2-Q4'},
+    {name:"A2 Paywall 최적화",start:0,end:1,color:'#ef4444',phase:'Q2'},
+    {name:"A4 페인 차등화",start:1,end:5,color:'#ef4444',phase:'Q3-27Q2'},
+    {name:"B1 SEA QR 결제",start:0,end:2,color:'#4f8cff',phase:'Q2-Q3'},
+    {name:"B2 SEA PPP 가격",start:2,end:4,color:'#4f8cff',phase:'Q4-27Q1'},
+    {name:"B4 태국 TF",start:1,end:8,color:'#4f8cff',phase:'Q3-28Q1'},
+    {name:"B6 일본 리셀러/직판",start:0,end:8,color:'#4f8cff',phase:'전기간'},
+    {name:"B5 홍콩 TF",start:4,end:8,color:'#4f8cff',phase:'2027 후반'},
+    {name:"B8 Clever 연동",start:3,end:7,color:'#4f8cff',phase:'2027'},
+    {name:"B7 미국 ESSA 시딩",start:2,end:10,color:'#4f8cff',phase:'장기'},
+    {name:"C2 보드/설문/플래시카드",start:0,end:3,color:'#10b981',phase:'Q2-Q4'},
+    {name:"C3 임베드 + 크리에이터 VA",start:1,end:4,color:'#10b981',phase:'Q3-27Q1'},
+    {name:"C4 PaidMap 상단 노출",start:0,end:1,color:'#10b981',phase:'Q2'},
+    {name:"C7 ZEP School 임베드",start:2,end:6,color:'#10b981',phase:'Q4-27Q3'},
+    {name:"A5 AI 채점 게이팅",start:1,end:3,color:'#10b981',phase:'Q3-Q4'},
+    {name:"D1 LMS 연동",start:1,end:5,color:'#fbbf24',phase:'Q3-27Q2'},
+    {name:"D3 B2G 교육청 17개",start:0,end:10,color:'#fbbf24',phase:'전기간'},
+    {name:"D2 학원 (시대인재)",start:1,end:8,color:'#fbbf24',phase:'Q3-28Q1'},
+    {name:"D4 리드마그넷 SEO",start:0,end:10,color:'#fbbf24',phase:'전기간'},
+    {name:"E1 광고 BM MVP",start:2,end:6,color:'#a78bfa',phase:'Q4-27Q3'}
+  ];
+  document.getElementById('roadmap').innerHTML=items.map(it=>{
+    const left=(it.start/11*100).toFixed(1);
+    const width=((it.end-it.start)/11*100).toFixed(1);
+    return `<div class="roadmap-row">
+      <div class="name">${it.name}</div>
+      <div class="roadmap-bar-track">
+        <div class="roadmap-bar" style="left:${left}%;width:${width}%;background:${it.color}">
+          ${it.phase}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+let currentScen='aggressive';
+const SCENARIOS={
+  base:{values:[33.4,38,43.4,49,56.4,61,67,70,73.3]},
+  aggressive:{values:[33.4,55,90,140,200,250,290,315,334]},
+  moonshot:{values:[33.4,70,130,210,290,370,430,470,500]}
+};
+let simChart=null;
+function renderSim(){
+  const ctx=document.getElementById('simChart').getContext('2d');
+  const labels=['FY25','FY26Q1','FY26Q2','FY26Q3','FY26Q4','FY27Q2','FY27Q4','FY28Q2','FY28Q4'];
+  if(simChart) simChart.destroy();
+  simChart=new Chart(ctx,{type:'line',data:{
+    labels,datasets:[
+      {label:'Base (73억)',data:SCENARIOS.base.values,borderColor:'#64748b',backgroundColor:'#64748b22',borderWidth:currentScen==='base'?3:1,tension:0.3,fill:false},
+      {label:'Aggressive 10x (334억)',data:SCENARIOS.aggressive.values,borderColor:'#fbbf24',backgroundColor:'#fbbf2422',borderWidth:currentScen==='aggressive'?3:1,tension:0.3,fill:false},
+      {label:'Moonshot 15x (500억)',data:SCENARIOS.moonshot.values,borderColor:'#a78bfa',backgroundColor:'#a78bfa22',borderWidth:currentScen==='moonshot'?3:1,tension:0.3,fill:false}
+    ]
+  },options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#e6ebf5'}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}억`}}},
+    scales:{x:{ticks:{color:'#9aa5bf'},grid:{color:'#2a3252'}},
+            y:{ticks:{color:'#9aa5bf',callback:v=>v+'억'},grid:{color:'#2a3252'},title:{display:true,text:'매출 (억원)',color:'#9aa5bf'}}}
+  }});
+}
+
+function init(){
+  renderICETable();
+  renderRICETable();
+  renderICEScatter();
+  renderEI2x2();
+  renderWaterfall();
+  renderAARRR();
+  renderBCG();
+  renderPorter();
+  renderRoadmap();
+  renderSim();
+  ['wReach','wImpact','wConfidence','wEffort'].forEach(id=>{
+    document.getElementById(id).addEventListener('input',renderRICETable);
+  });
+  document.querySelectorAll('.scen').forEach(el=>{
+    el.addEventListener('click',()=>{
+      document.querySelectorAll('.scen').forEach(e=>e.classList.remove('active'));
+      el.classList.add('active');
+      currentScen=el.dataset.scen;
+      renderSim();
+      document.querySelectorAll('.action-bar button[data-scen]').forEach(e=>{
+        e.classList.toggle('active',e.dataset.scen===currentScen);
+      });
+    });
+  });
+  document.querySelectorAll('.action-bar button[data-scen]').forEach(el=>{
+    el.addEventListener('click',()=>{
+      document.querySelectorAll('.action-bar button[data-scen]').forEach(e=>e.classList.remove('active'));
+      el.classList.add('active');
+      currentScen=el.dataset.scen;
+      renderSim();
+      document.querySelectorAll('.scen').forEach(e=>{
+        e.classList.toggle('active',e.dataset.scen===currentScen);
+      });
+    });
+  });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+else init();
+</script>
+
+</body>
+</html>
